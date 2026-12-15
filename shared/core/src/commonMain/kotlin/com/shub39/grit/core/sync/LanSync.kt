@@ -30,8 +30,8 @@ import kotlinx.serialization.json.Json
  * does, after the side being replaced saves a restore point.
  *
  *   GET  /snapshot/meta   SnapshotMeta of the desktop
- *   GET  /snapshot        TaskBackup v3 JSON
- *   POST /snapshot        TaskBackup v3 JSON; the desktop replaces its data and answers its new meta
+ *   GET  /snapshot        TaskBackup v4 JSON
+ *   POST /snapshot        TaskBackup v4 JSON; the desktop replaces its data and answers its new meta
  *
  * Every request carries `Authorization: Bearer <PIN>` and the caller's name in [DeviceHeader].
  */

@@ -34,6 +34,9 @@ interface HabitRepo {
 
     suspend fun deleteHabit(id: Long)
 
+    /** Puts every habit in the order of [ids], which must name each habit once. */
+    suspend fun reorderHabits(ids: List<Long>)
+
     /** Records [day] as done or not done for the habit. */
     suspend fun setHabitDone(id: Long, day: LocalDate, done: Boolean)
 }

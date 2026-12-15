@@ -49,6 +49,9 @@ sealed interface HabitAction {
 
     data class Delete(val habit: Habit) : HabitAction
 
+    /** Every habit's id in the new order. */
+    data class Reorder(val ids: List<Long>) : HabitAction
+
     data class SetSuspended(val habit: Habit, val suspended: Boolean) : HabitAction
 
     data class SetDone(val habit: Habit, val day: LocalDate, val done: Boolean) : HabitAction

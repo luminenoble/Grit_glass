@@ -94,6 +94,8 @@ fun Habit.toHabitEntity() =
     HabitEntity(
         id = id,
         title = title,
+        description = description,
+        titleColor = titleColor,
         orderIndex = orderIndex,
         days = habitDaysToMask(days),
         isSuspended = isSuspended,
@@ -105,6 +107,8 @@ fun HabitWithLogs.toHabit() =
     Habit(
         id = habit.id,
         title = habit.title,
+        description = habit.description,
+        titleColor = habit.titleColor,
         orderIndex = habit.orderIndex,
         days = habitDaysFromMask(habit.days),
         isSuspended = habit.isSuspended,

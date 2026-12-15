@@ -357,6 +357,21 @@ class SnapshotTaskRepo(
         }
     }
 
+    override suspend fun reorderHabits(ids: List<Long>) {
+        write { d ->
+            validateReorder(d.habits.map { it.id }, ids)
+            val now = Clock.System.now()
+            d.copy(
+                habits =
+                    d.habits.map {
+                        val position = ids.indexOf(it.id)
+                        if (position == it.orderIndex) it
+                        else it.copy(orderIndex = position, updatedAt = now)
+                    }
+            ) to Unit
+        }
+    }
+
     override suspend fun setHabitDone(id: Long, day: LocalDate, done: Boolean) {
         write { d ->
             val old = requireNotNull(d.habits.firstOrNull { it.id == id }) { "The habit was deleted" }

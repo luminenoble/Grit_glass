@@ -76,6 +76,7 @@ class HabitsViewModel(@Provided private val repo: HabitRepo) : ViewModel() {
                             action.onSaved?.invoke()
                         }
                         is HabitAction.Delete -> repo.deleteHabit(action.habit.id)
+                        is HabitAction.Reorder -> repo.reorderHabits(action.ids)
                         is HabitAction.SetSuspended ->
                             repo.upsertHabit(action.habit.copy(isSuspended = action.suspended))
                         is HabitAction.SetDone ->

@@ -84,7 +84,7 @@ class TaskModelTest {
         val encoded = TaskBackup.json.encodeToString(original)
         val decoded = TaskBackup.decode(encoded)
         assertTrue(encoded.contains("\"format\": \"grit_glass\""))
-        assertTrue(encoded.contains("\"formatVersion\": 3"))
+        assertTrue(encoded.contains("\"formatVersion\": 4"))
         assertEquals(original.tasks.last(), decoded.tasks.last())
         assertEquals(original.tasks.first().titleColor, decoded.tasks.first().titleColor)
         assertEquals(original.tasks.first().reminder, decoded.tasks.first().reminder)
@@ -179,7 +179,7 @@ class TaskModelTest {
         }
         val text = TaskBackup.json.encodeToString(backup())
         assertThrows(Exception::class.java) {
-            TaskBackup.decode(text.replace("\"formatVersion\": 3", "\"formatVersion\": 9"))
+            TaskBackup.decode(text.replace("\"formatVersion\": 4", "\"formatVersion\": 9"))
         }
         assertThrows(IllegalArgumentException::class.java) {
             TaskBackup.decode(text.replace(Regex("\"isCompleted\": true,?"), ""))

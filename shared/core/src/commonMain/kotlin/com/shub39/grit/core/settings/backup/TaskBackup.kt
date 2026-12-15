@@ -29,7 +29,7 @@ data class TaskBackup(
     val exportedAt: Instant,
     val categories: List<Category>,
     val tasks: List<Task>,
-    /** Added in version 3; a version 2 backup has none. */
+    /** Added in version 3 (a version 2 backup has none); description and colour in version 4. */
     val habits: List<Habit> = emptyList(),
 ) {
     fun validated(): TaskBackup {
@@ -84,10 +84,16 @@ data class TaskBackup(
 
     companion object {
         const val FORMAT = "grit_glass"
-        const val VERSION = 3
+        const val VERSION = 4
 
-        /** Before habits (Grit Glass 1.1.0 – 1.1.1.3): read as version 3 without habits. */
+        /** Before habits (Grit Glass 1.1.0 – 1.1.1.3): read as the current version without habits. */
         const val NO_HABITS_VERSION = 2
+
+        /**
+         * Habits without description or colour (Grit Glass 1.1.1.4): read as the current version,
+         * the habits taking no description and the default colour.
+         */
+        const val PLAIN_HABITS_VERSION = 3
 
         /** The format shared with Grhinet up to Grit Glass 1.0; still imported, never written. */
         const val LEGACY_FORMAT = "grit_rhine"
@@ -151,17 +157,17 @@ data class TaskBackup(
             val version = root.getValue("formatVersion").jsonPrimitive.intOrNull
             when {
                 format == LEGACY_FORMAT && version == LEGACY_VERSION -> root = upgradeLegacy(root)
-                format == FORMAT && version == NO_HABITS_VERSION ->
+                format == FORMAT && (version == NO_HABITS_VERSION || version == PLAIN_HABITS_VERSION) ->
                     root =
                         JsonObject(
                             root.toMutableMap().apply {
                                 put("formatVersion", JsonPrimitive(VERSION))
-                                put("habits", JsonArray(emptyList()))
+                                if (version == NO_HABITS_VERSION) put("habits", JsonArray(emptyList()))
                             }
                         )
                 else ->
                     require(format == FORMAT && version == VERSION) {
-                        "Only Grit Glass backups (version $NO_HABITS_VERSION or $VERSION) and older Grit Glass / Grhinet backups (grit_rhine version 1) are supported"
+                        "Only Grit Glass backups (version $NO_HABITS_VERSION to $VERSION) and older Grit Glass / Grhinet backups (grit_rhine version 1) are supported"
                     }
             }
             root.getValue("categories").jsonArray.forEach {

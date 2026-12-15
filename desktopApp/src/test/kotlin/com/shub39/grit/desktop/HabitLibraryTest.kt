@@ -106,6 +106,62 @@ class HabitLibraryTest {
     }
 
     @Test
+    fun versionThreeHabitsImportWithoutDescriptionOrColour() {
+        val v3 =
+            """
+            {"format":"grit_glass","formatVersion":3,"exportedAt":"2026-12-15T08:00:00Z",
+             "categories":[],"tasks":[],
+             "habits":[{"id":1,"title":"Read","orderIndex":0,"days":[1,2,3,4,5,6,7],"isSuspended":false,
+               "createdAt":"2026-12-01T08:00:00Z","updatedAt":"2026-12-14T08:00:00Z","doneOn":["2026-12-14"]}]}
+            """
+        val habit = TaskBackup.decode(v3).habits.single()
+        assertEquals("", habit.description)
+        assertEquals(null, habit.titleColor)
+        assertEquals(listOf(monday), habit.doneOn)
+    }
+
+    @Test
+    fun descriptionAndColourAreKeptAndChecked() = runBlocking {
+        val repo = SnapshotTaskRepo()
+        val id =
+            repo.upsertHabit(
+                Habit(title = "Read", description = "  20 pages  ", titleColor = "#336699,#AA3322")
+            )
+        val saved = repo.getHabits().single()
+        assertEquals("20 pages", saved.description)
+        assertEquals("#336699,#AA3322", saved.titleColor)
+        val decoded = TaskBackup.decode(TaskBackup.json.encodeToString(repo.exportSnapshot()))
+        assertEquals(saved, decoded.habits.single())
+        try {
+            repo.upsertHabit(saved.copy(titleColor = "blue"))
+            fail("Saved a malformed colour")
+        } catch (_: IllegalArgumentException) {}
+        assertEquals("#336699,#AA3322", repo.getHabits().single { it.id == id }.titleColor)
+    }
+
+    @Test
+    fun habitsKeepTheOrderTheyAreGiven() = runBlocking {
+        val repo = SnapshotTaskRepo()
+        val a = repo.upsertHabit(Habit(title = "A"))
+        val b = repo.upsertHabit(Habit(title = "B"))
+        val c = repo.upsertHabit(Habit(title = "C"))
+        val untouched = repo.getHabits().first { it.id == b }
+        repo.reorderHabits(listOf(c, b, a))
+        assertEquals(listOf(c, b, a), repo.getHabits().map { it.id })
+        assertEquals(listOf(0, 1, 2), repo.getHabits().map { it.orderIndex })
+        // Only the habits that moved count as changed.
+        assertEquals(untouched, repo.getHabits().first { it.id == b })
+        // An order that leaves one out or names one twice is refused.
+        for (bad in listOf(listOf(c, b), listOf(c, b, b))) {
+            try {
+                repo.reorderHabits(bad)
+                fail("Took $bad")
+            } catch (_: IllegalArgumentException) {}
+        }
+        assertEquals(listOf(c, b, a), repo.getHabits().map { it.id })
+    }
+
+    @Test
     fun habitsNeedATitleAndADay() = runBlocking {
         val repo = SnapshotTaskRepo()
         for (bad in listOf(Habit(title = " "), Habit(title = "Run", days = emptyList()))) {

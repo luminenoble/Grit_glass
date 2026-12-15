@@ -23,6 +23,9 @@ import kotlin.time.Instant
 data class HabitEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
+    @ColumnInfo(defaultValue = "") val description: String,
+    /** "#RRGGBB" or a comma-separated gradient; null is the default colour. */
+    val titleColor: String?,
     val orderIndex: Int,
     /** Days of the week it is due: bit 0 Monday … bit 6 Sunday. */
     val days: Int,

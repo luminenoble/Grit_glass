@@ -37,6 +37,7 @@ import com.shub39.grit.core.tasks.Section
 import com.shub39.grit.core.tasks.Task
 import com.shub39.grit.shared.ui.LocalWindowSizeClass
 import com.shub39.grit.shared.ui.habit.HabitState
+import com.shub39.grit.shared.ui.habit.ui.HabitHistory
 import com.shub39.grit.shared.ui.habit.ui.HabitsPage
 import com.shub39.grit.shared.ui.overview.ui.OverviewPage
 import com.shub39.grit.shared.ui.setting.ui.section.LanSyncPage
@@ -180,8 +181,11 @@ class Screenshots {
             return HabitState(
                 habits =
                     listOf(
-                        Habit(id = 1, title = "Read 20 pages", orderIndex = 0, doneOn = ago(0, 1, 2, 4, 5)),
-                        Habit(id = 2, title = "Run 5 km", orderIndex = 1, days = listOf(1, 3, 5), doneOn = ago(1, 6)),
+                        Habit(id = 1, title = "Read 20 pages", orderIndex = 0, titleColor = "#1E6FD9",
+                            description = "Before bed, no phone in the room.",
+                            createdAt = now - 50.days, doneOn = ago(0, 1, 2, 4, 5, 8, 9, 12, 15, 16, 20, 23, 30, 31, 33, 40, 44)),
+                        Habit(id = 2, title = "Run 5 km", orderIndex = 1, days = listOf(1, 3, 5), titleColor = "#C0392B,#E67E22",
+                            doneOn = ago(1, 6)),
                         Habit(id = 3, title = "Stretch before bed", orderIndex = 2, days = listOf(1, 2, 3, 4, 5), doneOn = ago(1, 2, 3)),
                         Habit(id = 4, title = "Call home", orderIndex = 3, days = listOf(6, 7)),
                         Habit(id = 5, title = "Practise piano", orderIndex = 4, isSuspended = true, doneOn = ago(8, 9)),
@@ -195,6 +199,15 @@ class Screenshots {
         assumeTrue(out != null)
         koin()
         shoot("phone-habits", 450, 960) { HabitsPage(habits) {} }
+    }
+
+    @Test
+    fun phoneHabitHistory() {
+        assumeTrue(out != null)
+        koin()
+        shoot("phone-habit-history", 450, 960) {
+            HabitHistory(habits.habits.first(), today, { _, _ -> }, {}, {})
+        }
     }
 
     @Test

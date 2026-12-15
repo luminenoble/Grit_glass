@@ -17,6 +17,8 @@
 package com.shub39.grit.widgets.habits_widget
 
 import android.content.Context
+import android.graphics.Paint
+import android.text.TextPaint
 import android.os.Build
 import android.util.TypedValue
 import android.widget.RemoteViews
@@ -63,10 +65,12 @@ import com.shub39.grit.core.habits.HabitRepo
 import com.shub39.grit.core.interfaces.SettingsDatastore
 import com.shub39.grit.core.now
 import com.shub39.grit.core.settings.WidgetTextSize
+import com.shub39.grit.core.tasks.titleColorStops
 import com.shub39.grit.shared.ui.theme.GlassTokens
 import com.shub39.grit.shared.ui.theme.GritBaseColors
 import com.shub39.grit.shared.ui.theme.titleColor
 import com.shub39.grit.widgets.bodyFontSize
+import com.shub39.grit.widgets.gradientTitle
 import com.shub39.grit.widgets.itemPadding
 import com.shub39.grit.widgets.itemSpacing
 import kotlin.math.roundToInt
@@ -126,7 +130,7 @@ class HabitsWidget : GlanceAppWidget(), KoinComponent {
                 habits =
                     listOf(
                         Habit(id = 1, title = "Read 20 pages", doneOn = listOf(today)),
-                        Habit(id = 2, title = "Stretch"),
+                        Habit(id = 2, title = "Stretch", titleColor = "#2F6E8F"),
                         Habit(id = 3, title = "No phone after 11 pm"),
                     ),
                 today = today,
@@ -147,6 +151,7 @@ private fun HabitRow(
     habit: Habit,
     done: Boolean,
     textSize: WidgetTextSize,
+    titleWidth: androidx.compose.ui.unit.Dp,
     modifier: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
@@ -154,6 +159,18 @@ private fun HabitRow(
     fun px(dp: androidx.compose.ui.unit.Dp) = (dp.value * metrics.density).roundToInt()
     val pad = textSize.itemPadding
     val vertical = px(textSize.itemSpacing + pad)
+    // A ticked habit drops its colour for the quiet done style.
+    val stops =
+        if (done) null else titleColorStops(habit.titleColor)?.map { it or 0xFF000000.toInt() }
+    val paint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.textSize =
+                TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP,
+                    textSize.bodyFontSize.value,
+                    metrics,
+                )
+        }
     val views =
         RemoteViews(context.packageName, R.layout.widget_task_row).apply {
             setInt(
@@ -169,9 +186,14 @@ private fun HabitRow(
             )
             setTextColor(
                 R.id.widget_task_title,
-                if (done) GlassTokens.SecondaryText.toArgb() else titleColor(null).toArgb(),
+                if (done) GlassTokens.SecondaryText.toArgb()
+                else stops?.first() ?: titleColor(null).toArgb(),
             )
-            setTextViewText(R.id.widget_task_title, if (done) "✓  ${habit.title}" else habit.title)
+            setTextViewText(
+                R.id.widget_task_title,
+                if (done) "✓  ${habit.title}"
+                else gradientTitle(habit.title, stops.orEmpty(), paint, px(titleWidth)),
+            )
         }
     AndroidRemoteViews(views, modifier)
 }
@@ -185,6 +207,7 @@ private fun Content(
     onToggle: (Habit) -> Unit,
 ) {
     val done = habits.count { it.isDoneOn(today) }
+    val size = LocalSize.current
     Column(
         modifier =
             GlanceModifier.fillMaxSize()
@@ -227,6 +250,7 @@ private fun Content(
                         habit = habit,
                         done = habit.isDoneOn(today),
                         textSize = textSize,
+                        titleWidth = size.width - 16.dp - textSize.itemPadding * 4,
                         modifier = GlanceModifier.fillMaxWidth().clickable { onToggle(habit) },
                     )
                 }

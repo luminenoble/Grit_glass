@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1.5
+
+- Habits can have a description and a colour. The colour is picked like a task's (solid or gradient) and shows on the title, on the ticked days and on the Habits widget
+- Tap a habit to see its whole record, one month at a time back to when it started, with how many days it was done. Any past day can be ticked or unticked there; Edit is on the same screen
+- Reorder habits: the new button at the top of the Habit tab lists them in one column to drag into order. The page and the widget follow it
+- Backups now use format version 4: this version still imports older backups, but older versions cannot import new ones, so update both the phone and the desktop app before syncing
+
 ## 1.1.1.4
 
 - New Habit tab next to Task: add habits, pick the days of the week each is due, and tick off the days you did them. Each habit shows the last seven days; tap any day to record it or take it back. Suspend a habit to pause it without losing its record

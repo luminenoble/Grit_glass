@@ -21,6 +21,7 @@ import android.util.Log
 import androidx.room3.withWriteTransaction
 import com.shub39.grit.core.habits.Habit
 import com.shub39.grit.core.habits.HabitRepo
+import com.shub39.grit.core.tasks.validateReorder
 import com.shub39.grit.tasks.data.database.HabitLogEntity
 import com.shub39.grit.tasks.data.database.TaskDatabase
 import com.shub39.grit.tasks.data.toHabit
@@ -80,6 +81,16 @@ class HabitsRepository(private val context: Context, private val db: TaskDatabas
             habits.delete(id)
             val now = Clock.System.now()
             habits.orderedIds().forEachIndexed { i, rest -> habits.setOrder(rest, i, now) }
+        }
+        refresh()
+    }
+
+    override suspend fun reorderHabits(ids: List<Long>) {
+        db.withWriteTransaction {
+            val current = habits.orderedIds()
+            validateReorder(current, ids)
+            val now = Clock.System.now()
+            ids.forEachIndexed { i, id -> if (current[i] != id) habits.setOrder(id, i, now) }
         }
         refresh()
     }

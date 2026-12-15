@@ -30,8 +30,8 @@ import com.shub39.grit.core.data.Converters
         ],
     version = TaskDatabase.SCHEMA_VERSION,
     exportSchema = true,
-    // 2 → 3 (habits) only adds tables.
-    autoMigrations = [AutoMigration(from = 2, to = 3)],
+    // 2 → 3 (habits) only adds tables; 3 → 4 only adds habit columns.
+    autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @ColumnTypeConverters(Converters::class)
 abstract class TaskDatabase : RoomDatabase() {
@@ -45,6 +45,6 @@ abstract class TaskDatabase : RoomDatabase() {
 
     companion object {
         const val DB_NAME = "grit_glass_database"
-        const val SCHEMA_VERSION = 3
+        const val SCHEMA_VERSION = 4
     }
 }

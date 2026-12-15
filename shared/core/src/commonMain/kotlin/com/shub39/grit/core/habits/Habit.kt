@@ -16,6 +16,7 @@
  */
 package com.shub39.grit.core.habits
 
+import com.shub39.grit.core.tasks.validateTitleColor
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -25,12 +26,16 @@ import kotlinx.serialization.Serializable
 /**
  * Something done again and again. It is due on some days of the week ([days]) and every day it
  * was done is recorded ([doneOn]); nothing else is counted. A suspended habit keeps its record
- * but is off the widget until it is resumed.
+ * but is off the widget until it is resumed. [orderIndex] is the order the user set: the Habit
+ * page and the widget list habits in it.
  */
 @Serializable
 data class Habit(
     val id: Long = 0,
     val title: String,
+    val description: String = "",
+    /** Same form as a task's title colour: "#RRGGBB" or a comma-separated gradient; null default. */
+    val titleColor: String? = null,
     val orderIndex: Int = 0,
     /** ISO day numbers, 1 Monday … 7 Sunday, ascending: the days it is due and on the widget. */
     val days: List<Int> = EveryDay,
@@ -48,12 +53,17 @@ data class Habit(
 
     fun isDoneOn(day: LocalDate): Boolean = day in doneOn
 
-    /** Trimmed title, days and record sorted without repeats; fails on what may not be stored. */
+    /**
+     * Trimmed title and description, days and record sorted without repeats; fails on what may not
+     * be stored.
+     */
     fun normalized(): Habit {
         require(title.isNotBlank()) { "A habit has no title" }
         require(days.isNotEmpty() && days.all { it in 1..7 }) { "A habit needs at least one day" }
+        validateTitleColor(titleColor)
         return copy(
             title = title.trim(),
+            description = description.trim(),
             days = days.distinct().sorted(),
             doneOn = doneOn.distinct().sorted(),
         )
