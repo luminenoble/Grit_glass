@@ -55,6 +55,12 @@ interface TaskRepo {
      */
     suspend fun clearToday(before: Instant)
 
+    /**
+     * Puts these open tasks on Today without counting as work, so the next day's [clearToday]
+     * takes them off again. The day's start uses it for tasks whose deadline is due.
+     */
+    suspend fun addToToday(ids: List<Long>)
+
     suspend fun reorderTasks(categoryId: Long, ids: List<Long>)
 
     suspend fun reorderCategories(ids: List<Long>)

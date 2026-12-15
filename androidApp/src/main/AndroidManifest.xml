@@ -67,6 +67,17 @@
 
 
 
+        <receiver android:name=".widgets.habits_widget.HabitsWidgetReceiver"
+            android:exported="true"
+            android:label="Habits Widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/habits_widget"/>
+        </receiver>
+
         <receiver android:name=".widgets.WidgetDateReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.DATE_CHANGED" />

@@ -23,11 +23,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
+import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.stringResource
 
 @Serializable
 sealed interface AppSections : NavKey {
     @Serializable data object TaskPages : AppSections
+
+    @Serializable data object HabitPages : AppSections
 
     @Serializable data object OverviewPages : AppSections
 
@@ -38,25 +41,31 @@ sealed interface AppSections : NavKey {
             serializersModule = SerializersModule {
                 polymorphic(NavKey::class) {
                     subclass(TaskPages::class, TaskPages.serializer())
+                    subclass(HabitPages::class, HabitPages.serializer())
                     subclass(OverviewPages::class, OverviewPages.serializer())
                     subclass(SettingsPages::class, SettingsPages.serializer())
                 }
             }
         }
 
-        val mainRoutes: List<AppSections> = listOf(TaskPages, OverviewPages, SettingsPages)
+        val mainRoutes: List<AppSections> =
+            listOf(TaskPages, HabitPages, OverviewPages, SettingsPages)
 
-        fun AppSections.toStringRes(): StringResource {
+        /** The tab's name; Habit is new here, so its name is not in the translated strings. */
+        @Composable
+        fun AppSections.label(): String {
             return when (this) {
-                TaskPages -> Res.string.task_tab
-                OverviewPages -> Res.string.overview_tab
-                SettingsPages -> Res.string.setting_tab
+                TaskPages -> stringResource(Res.string.task_tab)
+                HabitPages -> "Habit"
+                OverviewPages -> stringResource(Res.string.overview_tab)
+                SettingsPages -> stringResource(Res.string.setting_tab)
             }
         }
 
         fun AppSections.toIconRes(): DrawableResource {
             return when (this) {
                 TaskPages -> Res.drawable.check_list
+                HabitPages -> Res.drawable.heat
                 OverviewPages -> Res.drawable.wall
                 SettingsPages -> Res.drawable.settings
             }

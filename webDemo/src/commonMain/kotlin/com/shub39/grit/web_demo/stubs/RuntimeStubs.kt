@@ -16,6 +16,8 @@
  */
 package com.shub39.grit.web_demo.stubs
 
+import com.shub39.grit.core.habits.Habit
+import com.shub39.grit.core.habits.HabitRepo
 import com.shub39.grit.core.interfaces.*
 import com.shub39.grit.core.settings.*
 import com.shub39.grit.core.settings.backup.TaskBackup
@@ -112,17 +114,22 @@ class SettingsDatastoreStub : SettingsDatastore {
     }
 }
 
-@Single(binds = [TaskRepo::class])
-class TaskRepoStub :
-    TaskRepo by SnapshotTaskRepo(
+/** The demo's library, kept in memory: tasks and habits share it. */
+private val demoLibrary =
+    SnapshotTaskRepo(
         TaskBackup(
             TaskBackup.FORMAT,
             TaskBackup.VERSION,
             Clock.System.now(),
             listOf(Category(id = 1, name = "Work")),
             listOf(Task(id = 1, categoryId = 1, title = "Welcome to Grit Glass")),
+            listOf(Habit(id = 1, title = "Read 20 pages")),
         )
     )
+
+@Single(binds = [TaskRepo::class]) class TaskRepoStub : TaskRepo by demoLibrary
+
+@Single(binds = [HabitRepo::class]) class HabitRepoStub : HabitRepo by demoLibrary
 
 /** The demo neither hosts nor joins LAN sync. */
 @Single(binds = [LanSync::class])

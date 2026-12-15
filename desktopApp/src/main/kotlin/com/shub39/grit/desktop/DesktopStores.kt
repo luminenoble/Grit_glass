@@ -43,7 +43,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** Opens the library file. An unreadable file is set aside, never overwritten. */
-fun openTaskRepo(paths: DesktopPaths): TaskRepo {
+fun openTaskRepo(paths: DesktopPaths): SnapshotTaskRepo {
     val file = paths.tasks
     val initial =
         if (!file.exists()) null

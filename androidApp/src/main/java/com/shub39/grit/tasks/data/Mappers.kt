@@ -16,7 +16,11 @@
  */
 package com.shub39.grit.tasks.data
 
+import com.shub39.grit.core.habits.Habit
+import com.shub39.grit.core.habits.habitDaysFromMask
+import com.shub39.grit.core.habits.habitDaysToMask
 import com.shub39.grit.core.tasks.*
+import kotlinx.datetime.LocalDate
 import com.shub39.grit.tasks.data.database.*
 
 fun Category.toCategoryEntity() =
@@ -85,3 +89,26 @@ fun Section.toSectionEntity() =
 
 fun SectionEntity.toSection() =
     Section(id, taskId, title, content, orderIndex, isCompleted, createdAt, updatedAt, titleColor)
+
+fun Habit.toHabitEntity() =
+    HabitEntity(
+        id = id,
+        title = title,
+        orderIndex = orderIndex,
+        days = habitDaysToMask(days),
+        isSuspended = isSuspended,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )
+
+fun HabitWithLogs.toHabit() =
+    Habit(
+        id = habit.id,
+        title = habit.title,
+        orderIndex = habit.orderIndex,
+        days = habitDaysFromMask(habit.days),
+        isSuspended = habit.isSuspended,
+        createdAt = habit.createdAt,
+        updatedAt = habit.updatedAt,
+        doneOn = logs.map { LocalDate.parse(it.date) }.sorted(),
+    )

@@ -30,6 +30,9 @@ data class RestorePreview(val backup: TaskBackup) {
 
     val sectionCount: Int
         get() = backup.tasks.sumOf { it.sections.size }
+
+    val habitCount: Int
+        get() = backup.habits.size
 }
 
 sealed class RestoreResult {

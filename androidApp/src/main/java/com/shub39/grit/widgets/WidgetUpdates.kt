@@ -24,12 +24,17 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import com.shub39.grit.widgets.all_tasks_widget.AllTasksWidget
 import com.shub39.grit.widgets.all_tasks_widget.AllTasksWidgetReceiver
+import com.shub39.grit.widgets.habits_widget.HabitsWidget
+import com.shub39.grit.widgets.habits_widget.HabitsWidgetReceiver
 import kotlinx.coroutines.CancellationException
 
 /** Resolve IDs from Android's provider registry, never from Glance's cached class mapping. */
 object WidgetUpdates {
     suspend fun tasks(context: Context) =
         update(context, AllTasksWidgetReceiver::class.java, AllTasksWidget())
+
+    suspend fun habits(context: Context) =
+        update(context, HabitsWidgetReceiver::class.java, HabitsWidget())
 
     private suspend fun update(context: Context, receiver: Class<*>, widget: GlanceAppWidget) {
         val manager = AppWidgetManager.getInstance(context)

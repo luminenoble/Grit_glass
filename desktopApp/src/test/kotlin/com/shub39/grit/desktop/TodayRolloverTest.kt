@@ -20,6 +20,9 @@ import com.shub39.grit.core.settings.backup.TaskBackup
 import com.shub39.grit.core.tasks.Category
 import com.shub39.grit.core.tasks.SnapshotTaskRepo
 import com.shub39.grit.core.tasks.Task
+import com.shub39.grit.core.tasks.WallThresholds
+import com.shub39.grit.core.tasks.dueForToday
+import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -70,5 +73,57 @@ class TodayRolloverTest {
         assertFalse(tasks.getValue(3).isToday)
         // Leaving Today is not work on the task.
         assertEquals(now - 30.hours, tasks.getValue(1).lastTouchedAt)
+    }
+
+    @Test
+    fun dueTasksJoinTodayWithoutCountingAsWork() = runBlocking {
+        val now = Clock.System.now()
+        val today = LocalDate(2026, 12, 15)
+        fun task(id: Long, deadline: LocalDate?, today: Boolean = false, done: Boolean = false) =
+            Task(
+                id = id,
+                categoryId = 1,
+                title = "t$id",
+                orderIndex = id.toInt() - 1,
+                isToday = today,
+                deadline = deadline,
+                isCompleted = done,
+                completedAt = if (done) now - 48.hours else null,
+                createdAt = now - 48.hours,
+                updatedAt = now - 48.hours,
+                lastTouchedAt = now - 48.hours,
+            )
+        val tasks =
+            listOf(
+                task(1, LocalDate(2026, 12, 16)), // due tomorrow: within a = 1
+                task(2, LocalDate(2026, 12, 10)), // passed
+                task(3, LocalDate(2026, 12, 20)), // soon, not due
+                task(4, null),
+                task(5, LocalDate(2026, 12, 15), done = true),
+                task(6, LocalDate(2026, 12, 15), today = true), // already on Today
+                task(7, LocalDate(2026, 12, 15)).copy(isSomeday = true),
+                task(8, LocalDate(2026, 12, 15)).copy(hiddenUntil = LocalDate(2026, 12, 18)),
+            )
+        assertEquals(listOf(1L, 2L), dueForToday(tasks, today, WallThresholds()))
+        assertEquals(listOf(1L, 2L, 3L), dueForToday(tasks, today, WallThresholds(a = 5, b = 7, c = 30)))
+
+        val repo =
+            SnapshotTaskRepo(
+                TaskBackup(
+                    TaskBackup.FORMAT,
+                    TaskBackup.VERSION,
+                    now,
+                    listOf(Category(id = 1, name = "Work", createdAt = now - 48.hours)),
+                    tasks,
+                )
+            )
+        repo.addToToday(listOf(1L, 2L))
+        val after = repo.getTasks().associateBy { it.id }
+        assertTrue(after.getValue(1).isToday && after.getValue(2).isToday)
+        assertFalse(after.getValue(3).isToday)
+        assertEquals(now - 48.hours, after.getValue(1).lastTouchedAt)
+        // Not work, so the next day's start takes them off again.
+        repo.clearToday(now - 1.hours)
+        assertFalse(repo.getTasks().first { it.id == 1L }.isToday)
     }
 }

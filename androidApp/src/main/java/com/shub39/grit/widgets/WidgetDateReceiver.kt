@@ -59,6 +59,8 @@ class WidgetDateReceiver : BroadcastReceiver(), KoinComponent {
                     }
                 }
                 WidgetUpdates.tasks(context)
+                // A new day changes which habits are due and clears their ticks.
+                WidgetUpdates.habits(context)
             } finally {
                 pending.finish()
             }

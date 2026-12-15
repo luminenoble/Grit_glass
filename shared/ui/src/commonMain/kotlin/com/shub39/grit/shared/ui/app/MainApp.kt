@@ -73,17 +73,18 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.shub39.grit.shared.ui.LocalWindowSizeClass
 import com.shub39.grit.shared.ui.app.AppSections.Companion.toIconRes
-import com.shub39.grit.shared.ui.app.AppSections.Companion.toStringRes
+import com.shub39.grit.shared.ui.app.AppSections.Companion.label
 import com.shub39.grit.shared.ui.navigation.fadeTransitionMetadata
 import com.shub39.grit.shared.ui.overview.ui.OverviewPage
 import com.shub39.grit.shared.ui.setting.ui.SettingsGraph
 import com.shub39.grit.shared.ui.task.ui.TasksPage
 import com.shub39.grit.shared.ui.theme.GlassTier
 import com.shub39.grit.shared.ui.theme.glassSurface
+import com.shub39.grit.shared.ui.habit.ui.HabitsPage
+import com.shub39.grit.shared.ui.viewmodel.HabitsViewModel
 import com.shub39.grit.shared.ui.viewmodel.SettingsViewModel
 import com.shub39.grit.shared.ui.viewmodel.TasksViewModel
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -95,6 +96,7 @@ fun MainApp(state: MainAppState, onNavigateToPaywall: () -> Unit) {
             AppSections.configuration,
             when (state.startingSection) {
                 Tasks -> AppSections.TaskPages
+                Habits -> AppSections.HabitPages
                 Overview -> AppSections.OverviewPages
                 Settings -> AppSections.SettingsPages
             },
@@ -141,6 +143,13 @@ fun MainApp(state: MainAppState, onNavigateToPaywall: () -> Unit) {
 
                                     // Lists run on beneath the bar; editors stop above it.
                                     TasksPage(state = taskPageState, onAction = tvm::onAction)
+                                }
+
+                                entry<AppSections.HabitPages>(metadata = fadeTransitionMetadata()) {
+                                    val hvm: HabitsViewModel = koinViewModel()
+                                    val habitState by hvm.state.collectAsStateWithLifecycle()
+
+                                    HabitsPage(state = habitState, onAction = hvm::onAction)
                                 }
 
                                 entry<AppSections.OverviewPages>(
@@ -205,6 +214,13 @@ fun MainApp(state: MainAppState, onNavigateToPaywall: () -> Unit) {
                                 TasksPage(state = taskPageState, onAction = tvm::onAction)
                             }
 
+                            entry<AppSections.HabitPages>(metadata = fadeTransitionMetadata()) {
+                                val hvm: HabitsViewModel = koinViewModel()
+                                val habitState by hvm.state.collectAsStateWithLifecycle()
+
+                                HabitsPage(state = habitState, onAction = hvm::onAction)
+                            }
+
                             entry<AppSections.OverviewPages>(metadata = fadeTransitionMetadata()) {
                                 val tvm: TasksViewModel = koinViewModel()
                                 val taskPageState by tvm.state.collectAsStateWithLifecycle()
@@ -256,7 +272,7 @@ private fun AppNavRail(
                 icon = {
                     Icon(painter = painterResource(route.toIconRes()), contentDescription = null)
                 },
-                label = { Text(text = stringResource(route.toStringRes())) },
+                label = { Text(text = route.label()) },
                 alwaysShowLabel = false,
             )
         }
@@ -329,14 +345,14 @@ private fun AppNavBar(
                 ) {
                     Icon(
                         painter = painterResource(route.toIconRes()),
-                        contentDescription = stringResource(route.toStringRes()),
+                        contentDescription = route.label(),
                         tint = itemContent,
                         modifier = Modifier.size(GlassMetrics.Icon),
                     )
 
                     AnimatedVisibility(visible = selected) {
                         Text(
-                            text = stringResource(route.toStringRes()),
+                            text = route.label(),
                             color = itemContent,
                             style =
                                 MaterialTheme.typography.labelLarge.copy(

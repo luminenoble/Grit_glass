@@ -64,6 +64,15 @@ fun Task.urgency(today: LocalDate, thresholds: WallThresholds = WallThresholds()
     }
 }
 
+/**
+ * Open tasks not on Today yet whose deadline is due (within [WallThresholds.a] days, or passed):
+ * each day starts by putting them on Today.
+ */
+fun dueForToday(tasks: List<Task>, today: LocalDate, thresholds: WallThresholds): List<Long> =
+    tasks
+        .filter { !it.isToday && it.isActive(today) && it.urgency(today, thresholds) == Urgency.DUE }
+        .map { it.id }
+
 /** Whole days since the task was last worked on. */
 fun Task.idleDays(today: LocalDate, zone: TimeZone = TimeZone.currentSystemDefault()): Int =
     lastTouchedAt.toLocalDateTime(zone).date.daysUntil(today).coerceAtLeast(0)

@@ -30,8 +30,8 @@ import kotlinx.serialization.json.Json
  * does, after the side being replaced saves a restore point.
  *
  *   GET  /snapshot/meta   SnapshotMeta of the desktop
- *   GET  /snapshot        TaskBackup v2 JSON
- *   POST /snapshot        TaskBackup v2 JSON; the desktop replaces its data and answers its new meta
+ *   GET  /snapshot        TaskBackup v3 JSON
+ *   POST /snapshot        TaskBackup v3 JSON; the desktop replaces its data and answers its new meta
  *
  * Every request carries `Authorization: Bearer <PIN>` and the caller's name in [DeviceHeader].
  */
@@ -59,17 +59,20 @@ object LanProtocol {
 data class SnapshotMeta(
     val device: String,
     val exportedAt: Instant,
-    /** Latest change to any category, task or Section; null for an empty library. */
+    /** Latest change to any category, task, Section or habit; null for an empty library. */
     val lastChange: Instant?,
     val categories: Int,
     val tasks: Int,
     val sections: Int,
+    /** Absent from desktops before habits. */
+    val habits: Int = 0,
 )
 
 /** Latest edit in the library. Deletions leave no trace, so this is the newest surviving edit. */
 fun TaskBackup.lastChange(): Instant? =
     (categories.map { it.updatedAt } +
-            tasks.flatMap { t -> listOf(t.updatedAt) + t.sections.map { it.updatedAt } })
+            tasks.flatMap { t -> listOf(t.updatedAt) + t.sections.map { it.updatedAt } } +
+            habits.map { it.updatedAt })
         .maxOrNull()
 
 fun TaskBackup.meta(device: String) =
@@ -80,6 +83,7 @@ fun TaskBackup.meta(device: String) =
         categories = categories.size,
         tasks = tasks.size,
         sections = tasks.sumOf { it.sections.size },
+        habits = habits.size,
     )
 
 /**

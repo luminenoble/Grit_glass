@@ -20,9 +20,18 @@ import androidx.room3.*
 import com.shub39.grit.core.data.Converters
 
 @Database(
-    entities = [CategoryEntity::class, TaskEntity::class, SectionEntity::class],
+    entities =
+        [
+            CategoryEntity::class,
+            TaskEntity::class,
+            SectionEntity::class,
+            HabitEntity::class,
+            HabitLogEntity::class,
+        ],
     version = TaskDatabase.SCHEMA_VERSION,
     exportSchema = true,
+    // 2 → 3 (habits) only adds tables.
+    autoMigrations = [AutoMigration(from = 2, to = 3)],
 )
 @ColumnTypeConverters(Converters::class)
 abstract class TaskDatabase : RoomDatabase() {
@@ -32,8 +41,10 @@ abstract class TaskDatabase : RoomDatabase() {
 
     abstract fun sectionDao(): SectionDao
 
+    abstract fun habitDao(): HabitDao
+
     companion object {
         const val DB_NAME = "grit_glass_database"
-        const val SCHEMA_VERSION = 2
+        const val SCHEMA_VERSION = 3
     }
 }

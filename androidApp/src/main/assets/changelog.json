@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.1.1.4",
+    "changes": [
+      "New Habit tab next to Task: add habits, pick the days of the week each is due, and tick off the days you did them. Each habit shows the last seven days; tap any day to record it or take it back. Suspend a habit to pause it without losing its record",
+      "New Habits widget: lists the habits due today; tap one to tick it off for today, or tap again to take the tick back",
+      "Tasks whose deadline is due (within the first day limit in Settings, or passed) now join Today by themselves at the start of each day. Removed by hand, they stay off until the next day",
+      "Habits are included in backups and LAN Sync. Backups now use format version 3: this version still imports older backups, but older versions cannot import new ones, so update both the phone and the desktop app before syncing"
+    ]
+  },
+  {
     "version": "1.1.1.3",
     "changes": [
       "Fixed: the whole Today list could vanish during the day while you were ticking tasks or putting them on Today. The daily reset now only takes off tasks put on Today before midnight, and it always finishes once started, so running it again (an interrupted start, or tasks synced in from another device) keeps today's picks",

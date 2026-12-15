@@ -25,6 +25,7 @@ import com.shub39.grit.core.interfaces.AlarmScheduler
 import com.shub39.grit.core.settings.backup.TaskBackup
 import com.shub39.grit.core.tasks.*
 import com.shub39.grit.tasks.data.*
+import com.shub39.grit.tasks.data.database.HabitLogEntity
 import com.shub39.grit.tasks.data.database.TaskDatabase
 import com.shub39.grit.widgets.WidgetUpdates
 import kotlin.time.Clock
@@ -47,6 +48,7 @@ class TasksRepository(
     private val tasks = db.taskDao()
     private val categories = db.categoryDao()
     private val sections = db.sectionDao()
+    private val habits = db.habitDao()
 
     override fun getCategoriesFlow() =
         categories.getCategoriesFlow().map { cs -> cs.map { it.toCategory() } }
@@ -69,6 +71,7 @@ class TasksRepository(
     private suspend fun refresh(
         removed: List<Task> = emptyList(),
         saved: List<Task> = emptyList(),
+        habitsChanged: Boolean = false,
     ) {
         // Data has committed. Notification/widget failures never turn it into a partial save.
         suspend fun attempt(block: suspend () -> Unit) {
@@ -93,6 +96,7 @@ class TasksRepository(
             }
         }
         attempt { WidgetUpdates.tasks(context) }
+        if (habitsChanged) attempt { WidgetUpdates.habits(context) }
     }
 
     private suspend fun orderTasks(categoryId: Long, ids: List<Long>) {
@@ -273,6 +277,12 @@ class TasksRepository(
         refresh()
     }
 
+    override suspend fun addToToday(ids: List<Long>) {
+        if (ids.isEmpty()) return
+        db.withWriteTransaction { tasks.joinToday(ids) }
+        refresh()
+    }
+
     override suspend fun reorderTasks(categoryId: Long, ids: List<Long>) {
         db.withWriteTransaction { orderTasks(categoryId, ids) }
         refresh()
@@ -332,6 +342,7 @@ class TasksRepository(
                 Clock.System.now(),
                 getCategories(),
                 getTasks(),
+                habits.getHabits().map { it.toHabit() },
             )
         }
 
@@ -349,8 +360,15 @@ class TasksRepository(
                             sections.upsert(it.copy(taskId = task.id).toSectionEntity())
                         }
                     }
+                    habits.deleteAll()
+                    valid.habits.forEach { habit ->
+                        habits.upsert(habit.toHabitEntity())
+                        habit.doneOn.forEach {
+                            habits.upsertLog(HabitLogEntity(habit.id, it.toString()))
+                        }
+                    }
                     previous
                 }
-            refresh(removed, valid.tasks)
+            refresh(removed, valid.tasks, habitsChanged = true)
         }
 }

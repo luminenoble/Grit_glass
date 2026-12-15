@@ -84,7 +84,7 @@ fun BackupPage(
             title = { Text("Replace current data") },
             text = {
                 Text(
-                    "Import ${preview.categoryCount} categories, ${preview.taskCount} tasks and ${preview.sectionCount} sections. This replaces everything stored now; export a backup first."
+                    "Import ${preview.categoryCount} categories, ${preview.taskCount} tasks, ${preview.sectionCount} sections and ${preview.habitCount} habits. This replaces everything stored now; export a backup first."
                 )
             },
             confirmButton = {

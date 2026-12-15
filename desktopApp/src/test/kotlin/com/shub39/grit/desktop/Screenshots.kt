@@ -23,6 +23,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.shub39.grit.core.habits.Habit
 import com.shub39.grit.core.settings.WallSettings
 import com.shub39.grit.core.sync.HostState
 import com.shub39.grit.core.sync.LanPairing
@@ -35,6 +36,8 @@ import com.shub39.grit.core.tasks.Priority
 import com.shub39.grit.core.tasks.Section
 import com.shub39.grit.core.tasks.Task
 import com.shub39.grit.shared.ui.LocalWindowSizeClass
+import com.shub39.grit.shared.ui.habit.HabitState
+import com.shub39.grit.shared.ui.habit.ui.HabitsPage
 import com.shub39.grit.shared.ui.overview.ui.OverviewPage
 import com.shub39.grit.shared.ui.setting.ui.section.LanSyncPage
 import com.shub39.grit.shared.ui.task.TaskState
@@ -45,6 +48,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import org.jetbrains.skia.EncodedImageFormat
 import org.junit.After
@@ -55,7 +59,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 
 /**
- * Renders the desk, the phone's Due list and LAN Sync to PNG files for a visual check. Runs only
+ * Renders the desk, the phone's Due list, the Habit page and LAN Sync to PNG files for a visual check. Runs only
  * when `GRIT_SCREENSHOTS` names an output directory.
  */
 class Screenshots {
@@ -168,6 +172,36 @@ class Screenshots {
                 }
             )
         }
+    }
+
+    private val habits: HabitState
+        get() {
+            fun ago(vararg days: Int) = days.map { today.minus(it, DateTimeUnit.DAY) }
+            return HabitState(
+                habits =
+                    listOf(
+                        Habit(id = 1, title = "Read 20 pages", orderIndex = 0, doneOn = ago(0, 1, 2, 4, 5)),
+                        Habit(id = 2, title = "Run 5 km", orderIndex = 1, days = listOf(1, 3, 5), doneOn = ago(1, 6)),
+                        Habit(id = 3, title = "Stretch before bed", orderIndex = 2, days = listOf(1, 2, 3, 4, 5), doneOn = ago(1, 2, 3)),
+                        Habit(id = 4, title = "Call home", orderIndex = 3, days = listOf(6, 7)),
+                        Habit(id = 5, title = "Practise piano", orderIndex = 4, isSuspended = true, doneOn = ago(8, 9)),
+                    ),
+                today = today,
+            )
+        }
+
+    @Test
+    fun phoneHabits() {
+        assumeTrue(out != null)
+        koin()
+        shoot("phone-habits", 450, 960) { HabitsPage(habits) {} }
+    }
+
+    @Test
+    fun desktopHabits() {
+        assumeTrue(out != null)
+        koin()
+        shoot("desktop-habits", 1300, 900) { HabitsPage(habits) {} }
     }
 
     @Test

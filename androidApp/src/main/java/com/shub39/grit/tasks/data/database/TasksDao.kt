@@ -53,6 +53,10 @@ interface TasksDao {
 
     @Query("UPDATE tasks SET isToday = 0 WHERE id IN (:ids)") suspend fun leaveToday(ids: List<Long>)
 
+    /** Not work on the task: [touch] is not called. */
+    @Query("UPDATE tasks SET isToday = 1 WHERE isCompleted = 0 AND id IN (:ids)")
+    suspend fun joinToday(ids: List<Long>)
+
     @Query("DELETE FROM tasks WHERE id = :id") suspend fun delete(id: Long)
 
     @Query("DELETE FROM tasks") suspend fun deleteAll()

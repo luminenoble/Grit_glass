@@ -16,6 +16,7 @@
  */
 package com.shub39.grit.core.settings.backup
 
+import com.shub39.grit.core.habits.Habit
 import com.shub39.grit.core.tasks.*
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
@@ -28,6 +29,8 @@ data class TaskBackup(
     val exportedAt: Instant,
     val categories: List<Category>,
     val tasks: List<Task>,
+    /** Added in version 3; a version 2 backup has none. */
+    val habits: List<Habit> = emptyList(),
 ) {
     fun validated(): TaskBackup {
         require(format == FORMAT && formatVersion == VERSION) { "Only Grit Glass backup format version $VERSION is supported" }
@@ -61,19 +64,30 @@ data class TaskBackup(
             "Section IDs must be positive, and no Section changed before it was created"
         }
         require(sections.map { it.id }.distinct().size == sections.size) { "Section IDs must be unique" }
+        require(habits.all { it.id > 0 } && habits.map { it.id }.distinct().size == habits.size) {
+            "Habit IDs must be positive and unique"
+        }
+        order(habits.map { it.orderIndex })
+        habits.forEach {
+            require(it.updatedAt >= it.createdAt) { "Habit “${it.title}” was changed before it was created" }
+        }
         return copy(
             tasks =
                 tasks.map { task ->
                     task.copy(
                         sections = task.sections.map { it.normalized().copy(taskId = task.id) }
                     )
-                }
+                },
+            habits = habits.map { it.normalized() },
         )
     }
 
     companion object {
         const val FORMAT = "grit_glass"
-        const val VERSION = 2
+        const val VERSION = 3
+
+        /** Before habits (Grit Glass 1.1.0 – 1.1.1.3): read as version 3 without habits. */
+        const val NO_HABITS_VERSION = 2
 
         /** The format shared with Grhinet up to Grit Glass 1.0; still imported, never written. */
         const val LEGACY_FORMAT = "grit_rhine"
@@ -135,11 +149,21 @@ data class TaskBackup(
             required(root, "format", "formatVersion", "exportedAt", "categories", "tasks")
             val format = root.getValue("format").jsonPrimitive.contentOrNull
             val version = root.getValue("formatVersion").jsonPrimitive.intOrNull
-            if (format == LEGACY_FORMAT && version == LEGACY_VERSION) root = upgradeLegacy(root)
-            else
-                require(format == FORMAT && version == VERSION) {
-                    "Only Grit Glass backups (version $VERSION) and older Grit Glass / Grhinet backups (grit_rhine version 1) are supported"
-                }
+            when {
+                format == LEGACY_FORMAT && version == LEGACY_VERSION -> root = upgradeLegacy(root)
+                format == FORMAT && version == NO_HABITS_VERSION ->
+                    root =
+                        JsonObject(
+                            root.toMutableMap().apply {
+                                put("formatVersion", JsonPrimitive(VERSION))
+                                put("habits", JsonArray(emptyList()))
+                            }
+                        )
+                else ->
+                    require(format == FORMAT && version == VERSION) {
+                        "Only Grit Glass backups (version $NO_HABITS_VERSION or $VERSION) and older Grit Glass / Grhinet backups (grit_rhine version 1) are supported"
+                    }
+            }
             root.getValue("categories").jsonArray.forEach {
                 required(it.jsonObject, "id", "name", "orderIndex", "createdAt", "updatedAt")
             }
@@ -159,6 +183,9 @@ data class TaskBackup(
                 task.getValue("sections").jsonArray.forEach {
                     required(it.jsonObject, "id", "orderIndex", "isCompleted", "createdAt", "updatedAt")
                 }
+            }
+            root["habits"]?.jsonArray?.forEach {
+                required(it.jsonObject, "id", "title", "orderIndex", "days", "createdAt", "updatedAt", "doneOn")
             }
             return json.decodeFromJsonElement<TaskBackup>(root).validated()
         }

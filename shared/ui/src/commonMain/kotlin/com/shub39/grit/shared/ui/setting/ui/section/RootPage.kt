@@ -236,6 +236,7 @@ fun RootPage(
                                 label = { page ->
                                     when (page) {
                                         Sections.Tasks -> "Task"
+                                        Sections.Habits -> "Habit"
                                         Sections.Overview -> "Overview"
                                         Sections.Settings -> "Setting"
                                     }

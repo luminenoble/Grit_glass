@@ -30,6 +30,7 @@ import com.shub39.grit.di.GritModules
 import com.shub39.grit.shared.ui.update.AppVersionHolder
 import com.shub39.grit.widgets.WidgetUpdates
 import com.shub39.grit.widgets.all_tasks_widget.AllTasksWidgetReceiver
+import com.shub39.grit.widgets.habits_widget.HabitsWidgetReceiver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -64,6 +65,7 @@ class GritApplication : Application(), KoinComponent {
                     }
                 }
                 WidgetUpdates.tasks(this@GritApplication)
+                WidgetUpdates.habits(this@GritApplication)
             } catch (e: Exception) {
                 Log.e("GritGlass", "Refresh on start failed", e)
             }
@@ -75,7 +77,10 @@ class GritApplication : Application(), KoinComponent {
             val manager = GlanceAppWidgetManager(applicationContext)
 
             @SuppressLint("CheckResult")
-            MainScope().launch { manager.setWidgetPreviews(AllTasksWidgetReceiver::class) }
+            MainScope().launch {
+                manager.setWidgetPreviews(AllTasksWidgetReceiver::class)
+                manager.setWidgetPreviews(HabitsWidgetReceiver::class)
+            }
         }
     }
 }

@@ -27,6 +27,8 @@ import com.shub39.grit.core.settings.backup.RestoreRepo
 import com.shub39.grit.core.sync.LanSync
 import com.shub39.grit.core.sync.RollbackStore
 import com.shub39.grit.core.sync.WallLayoutStore
+import com.shub39.grit.core.habits.HabitRepo
+import com.shub39.grit.core.tasks.SnapshotTaskRepo
 import com.shub39.grit.core.tasks.TaskRepo
 import com.shub39.grit.shared.ui.di.UIModules
 import com.shub39.grit.sync.FileRollbackStore
@@ -40,7 +42,12 @@ class DesktopModule {
 
     @Single fun prefs(paths: DesktopPaths): DesktopPrefsStore = DesktopPrefsStore(paths.settings)
 
-    @Single fun tasks(paths: DesktopPaths): TaskRepo = openTaskRepo(paths)
+    /** One library file holds tasks and habits. */
+    @Single fun library(paths: DesktopPaths): SnapshotTaskRepo = openTaskRepo(paths)
+
+    @Single fun tasks(library: SnapshotTaskRepo): TaskRepo = library
+
+    @Single fun habits(library: SnapshotTaskRepo): HabitRepo = library
 
     @Single fun settings(prefs: DesktopPrefsStore): SettingsDatastore = DesktopSettings(prefs)
 

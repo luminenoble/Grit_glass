@@ -81,7 +81,9 @@ class TasksViewModel(
      * First showing of the app on a new day: yesterday's Today list goes back to its categories,
      * silently. Nothing is counted and nothing is marked late. Only tasks put on Today before the
      * day began leave it, so a rerun (an interrupted start, a library synced in from a device that
-     * already started its day) keeps today's picks. It runs to the end even when the page is left
+     * already started its day) keeps today's picks. Then every open task whose deadline is due
+     * ([dueForToday]) joins Today, again without counting as work, so tomorrow's start takes it
+     * off and puts it back while it is still due. It runs to the end even when the page is left
      * meanwhile, so the day is never cleared without being recorded.
      */
     private suspend fun startDay(today: LocalDate) =
@@ -91,6 +93,8 @@ class TasksViewModel(
                 if (last == today) return@withContext
                 if (last != null && last < today)
                     repo.clearToday(today.atStartOfDayIn(TimeZone.currentSystemDefault()))
+                val thresholds = datastore.getWallSettingsFlow().first().thresholds
+                repo.addToToday(dueForToday(repo.getTasks(), today, thresholds))
                 datastore.setLastOpenedOn(today)
             } catch (_: Exception) {
                 // Retried the next time the app is shown.

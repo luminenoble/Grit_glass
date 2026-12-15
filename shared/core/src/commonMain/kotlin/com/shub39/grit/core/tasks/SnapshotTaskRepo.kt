@@ -16,6 +16,8 @@
  */
 package com.shub39.grit.core.tasks
 
+import com.shub39.grit.core.habits.Habit
+import com.shub39.grit.core.habits.HabitRepo
 import com.shub39.grit.core.settings.backup.TaskBackup
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -24,27 +26,34 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
 
 /**
- * A [TaskRepo] that holds the whole library in memory as one [TaskBackup] and hands every new
- * version to [persist] before it becomes visible, so a failed save leaves nothing half done. The
- * desktop app persists to a JSON file; the web demo keeps it in memory. Rules match the Android
- * repository: contiguous order, tail inserts, [touches], archiving on completion.
+ * A [TaskRepo] and [HabitRepo] that holds the whole library in memory as one [TaskBackup] and
+ * hands every new version to [persist] before it becomes visible, so a failed save leaves nothing
+ * half done. The desktop app persists to a JSON file; the web demo keeps it in memory. Rules match
+ * the Android repositories: contiguous order, tail inserts, [touches], archiving on completion.
  */
 class SnapshotTaskRepo(
     initial: TaskBackup? = null,
     private val persist: suspend (TaskBackup) -> Unit = {},
-) : TaskRepo {
-    private data class Data(val categories: List<Category>, val tasks: List<Task>)
+) : TaskRepo, HabitRepo {
+    private data class Data(
+        val categories: List<Category>,
+        val tasks: List<Task>,
+        val habits: List<Habit> = emptyList(),
+    )
 
     private val data =
         MutableStateFlow(
-            initial?.validated()?.let { Data(it.categories, it.tasks) } ?: Data(emptyList(), emptyList())
+            initial?.validated()?.let { Data(it.categories, it.tasks, it.habits) }
+                ?: Data(emptyList(), emptyList())
         )
     private val mutex = Mutex()
     private var nextCategory = 1L
     private var nextTask = 1L
     private var nextSection = 1L
+    private var nextHabit = 1L
 
     init {
         bumpIds(data.value)
@@ -55,6 +64,7 @@ class SnapshotTaskRepo(
         nextTask = maxOf(nextTask, (d.tasks.maxOfOrNull { it.id } ?: 0) + 1)
         nextSection =
             maxOf(nextSection, (d.tasks.flatMap { it.sections }.maxOfOrNull { it.id } ?: 0) + 1)
+        nextHabit = maxOf(nextHabit, (d.habits.maxOfOrNull { it.id } ?: 0) + 1)
     }
 
     private fun snapshot(d: Data) =
@@ -64,20 +74,22 @@ class SnapshotTaskRepo(
             Clock.System.now(),
             d.categories.sortedBy { it.orderIndex },
             d.tasks.sortedWith(compareBy({ it.categoryId }, { it.orderIndex })),
+            d.habits.sortedBy { it.orderIndex },
         )
 
     private suspend fun <T> write(block: (Data) -> Pair<Data, T>): T =
         mutex.withLock {
-            val ids = Triple(nextCategory, nextTask, nextSection)
+            val ids = listOf(nextCategory, nextTask, nextSection, nextHabit)
             try {
                 val (next, result) = block(data.value)
                 persist(snapshot(next))
                 data.value = next
                 result
             } catch (e: Throwable) {
-                nextCategory = ids.first
-                nextTask = ids.second
-                nextSection = ids.third
+                nextCategory = ids[0]
+                nextTask = ids[1]
+                nextSection = ids[2]
+                nextHabit = ids[3]
                 throw e
             }
         }
@@ -202,7 +214,7 @@ class SnapshotTaskRepo(
     }
 
     override suspend fun deleteAllCategories() {
-        write { Data(emptyList(), emptyList()) to Unit }
+        write { d -> d.copy(categories = emptyList(), tasks = emptyList()) to Unit }
     }
 
     override suspend fun clearToday(before: Instant) {
@@ -211,6 +223,18 @@ class SnapshotTaskRepo(
                 tasks =
                     d.tasks.map {
                         if (it.isToday && it.lastTouchedAt < before) it.copy(isToday = false) else it
+                    }
+            ) to Unit
+        }
+    }
+
+    override suspend fun addToToday(ids: List<Long>) {
+        if (ids.isEmpty()) return
+        write { d ->
+            d.copy(
+                tasks =
+                    d.tasks.map {
+                        if (it.id in ids && !it.isCompleted) it.copy(isToday = true) else it
                     }
             ) to Unit
         }
@@ -294,9 +318,52 @@ class SnapshotTaskRepo(
     override suspend fun replaceData(backup: TaskBackup) {
         val valid = backup.validated()
         write {
-            val next = Data(valid.categories, valid.tasks)
+            val next = Data(valid.categories, valid.tasks, valid.habits)
             bumpIds(next)
             next to Unit
+        }
+    }
+
+    override fun getHabitsFlow(): Flow<List<Habit>> = data.map { it.habits.sortedBy { h -> h.orderIndex } }
+
+    override suspend fun getHabits() = data.value.habits.sortedBy { it.orderIndex }
+
+    override suspend fun upsertHabit(habit: Habit): Long = write { d ->
+        val old = d.habits.firstOrNull { it.id == habit.id }
+        require(habit.id == 0L || old != null) { "The habit was deleted" }
+        val now = Clock.System.now()
+        val saved =
+            habit
+                .normalized()
+                .copy(
+                    id = old?.id ?: nextHabit++,
+                    orderIndex = old?.orderIndex ?: d.habits.size,
+                    createdAt = old?.createdAt ?: now,
+                    updatedAt = now,
+                    doneOn = old?.doneOn ?: emptyList(),
+                )
+        d.copy(habits = d.habits.filterNot { it.id == saved.id } + saved) to saved.id
+    }
+
+    override suspend fun deleteHabit(id: Long) {
+        write { d ->
+            d.copy(
+                habits =
+                    d.habits
+                        .filterNot { it.id == id }
+                        .sortedBy { it.orderIndex }
+                        .mapIndexed { i, h -> h.copy(orderIndex = i) }
+            ) to Unit
+        }
+    }
+
+    override suspend fun setHabitDone(id: Long, day: LocalDate, done: Boolean) {
+        write { d ->
+            val old = requireNotNull(d.habits.firstOrNull { it.id == id }) { "The habit was deleted" }
+            val days = if (done) (old.doneOn + day).distinct().sorted() else old.doneOn - day
+            val saved =
+                if (days == old.doneOn) old else old.copy(doneOn = days, updatedAt = Clock.System.now())
+            d.copy(habits = d.habits.map { if (it.id == id) saved else it }) to Unit
         }
     }
 }

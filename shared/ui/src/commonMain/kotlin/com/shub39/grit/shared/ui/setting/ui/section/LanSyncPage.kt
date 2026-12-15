@@ -436,6 +436,7 @@ private fun MetaRows(meta: SnapshotMeta?, other: SnapshotMeta?, title: String? =
         )
         Text("${meta.categories} categories", style = MaterialTheme.typography.bodyMedium)
         Text("${meta.tasks} tasks, ${meta.sections} sections", style = MaterialTheme.typography.bodyMedium)
+        Text("${meta.habits} habits", style = MaterialTheme.typography.bodyMedium)
     }
 }
 
